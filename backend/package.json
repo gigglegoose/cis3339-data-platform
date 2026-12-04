@@ -4,8 +4,10 @@
   "description": "Dataplatform backend API",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon app.js"
+  "test": "echo \"Error: no test specified\" && exit 1",
+  "start": "node app.js",
+  "dev": "nodemon app.js",
+  "db:init": "node db-init.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.0",
