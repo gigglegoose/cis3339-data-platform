@@ -14,10 +14,14 @@ const app = express();
 
 // add cors header to the server
 // S1: only the configured frontend address may call the API from a browser
-const allowedOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+// CORS_ORIGIN may list several addresses separated by commas
+// (5173 = npm run dev, 4173 = npm run serve for the production build)
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:4173')
+  .split(',')
+  .map((o) => o.trim());
 app.use(
   cors({
-    origin: (origin, callback) => callback(null, origin === allowedOrigin)
+    origin: (origin, callback) => callback(null, allowedOrigins.includes(origin))
   })
 );
 
