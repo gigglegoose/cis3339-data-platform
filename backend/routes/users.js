@@ -18,16 +18,16 @@ router.post('/login', async (req, res) => {
   try {
     const user = await users.findOne({ username: username, org: org });
     if (!user) {
-      return res.status(400).json({ message: 'Invalid username' });
+      return res.status(401).json({ error: 'Invalid username or password' });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(400).json({ message: 'Invalid username or password' });
+      return res.status(401).json({ error: 'Invalid username or password' });
     }
 
     const payload = {
-      name: user.name,
+      name: user.username,
       role: user.role
     };
 
@@ -35,7 +35,7 @@ router.post('/login', async (req, res) => {
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '30d' });
     res.json({ token });
   } catch (err) {
-    res.status(500).send('Server error');
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
