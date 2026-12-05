@@ -1,3 +1,4 @@
+// Claude (Anthropic) assistance was used in writing the code for this program.
 // This is the main file for the backend
 
 // import functionalities

@@ -26,9 +26,12 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid username or password' });
     }
 
+    // S1: the token carries the user's organization, so every route
+    // can limit its queries to that organization
     const payload = {
       name: user.username,
-      role: user.role
+      role: user.role,
+      orgId: user.org.toString()
     };
 
     // token expires in 30 days. This is not best security practice but still demonstrates how JWT work
