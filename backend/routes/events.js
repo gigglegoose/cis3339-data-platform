@@ -175,7 +175,7 @@ router.put("/register", authMiddleWare, (req, res, next) => {
             }
           );
         } else {
-          res.status(400).send("Client already added to event");
+          res.status(200).json({ message: "Already registered" });
         }
       }
     }
