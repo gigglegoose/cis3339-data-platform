@@ -1,6 +1,8 @@
 // Database initializer (D1): run with `npm run db:init`
 // Creates the organization, the two demo accounts (admin/admin = editor,
 // user/user = viewer), sample clients, services and events, and indexes.
+// Also creates a second organization ("Eastside Clinic") with one record of
+// each kind, so organization isolation can be tested.
 // Safe to run more than once: records that already exist are skipped, never
 // overwritten or deleted.
 
@@ -15,7 +17,13 @@ const ids = {
   user: '6b1300000000000000000002',
   services: ['6b1300000000000000000101', '6b1300000000000000000102', '6b1300000000000000000103'],
   events: ['6b1300000000000000000201', '6b1300000000000000000202', '6b1300000000000000000203'],
-  clientPrefix: '6b13000000000000000003' // + two digits per client
+  clientPrefix: '6b13000000000000000003', // + two digits per client
+  // A second organization, used only to prove organization isolation (S1).
+  // No one can log in to it from this app instance.
+  otherOrg: '6b1300000000000000000900',
+  otherClient: '6b1300000000000000000901',
+  otherService: '6b1300000000000000000902',
+  otherEvent: '6b1300000000000000000903'
 };
 
 const firstNames = ['Ana', 'Luis', 'Maria', 'James', 'Priya', 'Omar', 'Grace', 'Diego', 'Fatima', 'Kevin', 'Sofia', 'Daniel', 'Aisha', 'Carlos', 'Linda', 'Hassan'];
@@ -123,6 +131,36 @@ async function run() {
       attendees: e.attendees
     });
   }
+
+  // Second organization with one client, service and event (S1 isolation test data)
+  const otherOrg = new mongoose.Types.ObjectId(ids.otherOrg);
+  if (otherOrg.equals(orgId)) {
+    throw new Error('ORG_ID must not be 6b1300000000000000000900; that ID is reserved for the test organization');
+  }
+  await ensure(orgs, 'organization "Eastside Clinic" (isolation test)', { _id: otherOrg }, { _id: otherOrg, name: 'Eastside Clinic' });
+  const otherClient = new mongoose.Types.ObjectId(ids.otherClient);
+  await ensure(clients, 'client "Olivia Other" (Eastside Clinic)', { _id: otherClient }, {
+    _id: otherClient,
+    firstName: 'Olivia',
+    lastName: 'Other',
+    phoneNumber: { primary: '7135559999' },
+    address: { line1: '9 East St', city: 'Houston', county: 'Harris', zip: '77011' },
+    orgs: [otherOrg]
+  });
+  const otherService = new mongoose.Types.ObjectId(ids.otherService);
+  await ensure(services, 'service "Dental Checkup" (Eastside Clinic)', { _id: otherService }, {
+    _id: otherService, name: 'Dental Checkup', description: 'Free dental exams', status: 'Active', org: otherOrg
+  });
+  const otherEvent = new mongoose.Types.ObjectId(ids.otherEvent);
+  await ensure(events, 'event "Eastside Dental Day" (Eastside Clinic)', { _id: otherEvent }, {
+    _id: otherEvent,
+    org: otherOrg,
+    name: 'Eastside Dental Day',
+    date: new Date('2026-12-15T10:00:00Z'),
+    address: { line1: '9 East St', city: 'Houston', county: 'Harris', zip: '77011' },
+    services: [otherService],
+    attendees: [otherClient]
+  });
 
   // Indexes for common lookups (creating an existing index is a no-op)
   await users.collection.createIndex({ username: 1, org: 1 }, { unique: true });

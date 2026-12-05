@@ -98,6 +98,7 @@ Open a second terminal from the project folder.
 - the organization whose `_id` equals `ORG_ID`
 - the `admin` (editor) and `user` (viewer) accounts, with bcrypt-hashed passwords
 - 16 sample clients, 3 services and 3 events, with clients registered for two events
+- a second organization, "Eastside Clinic", with one client, service and event, used to test organization isolation (nobody can log in to it from this app)
 - indexes on users, clients, events and services
 
 The script is safe to run more than once: records that already exist are skipped, and it never deletes data. If `MONGO_URL` or `ORG_ID` is missing, it names the missing variable and stops without writing anything.
@@ -107,14 +108,27 @@ To use a different database, create a free MongoDB Atlas cluster, allow network 
 ## Security and API behavior
 
 - Every client, event and service request needs a valid login token. Without one, the API returns `401`.
+- **Organization isolation:** the login token carries the user's organization ID (`orgId`). Every client, event and service query adds that organization to its filter through one helper, `withOrg` (`backend/auth/withOrg.js`). Records of another organization are never listed or found by search, and reading, updating or deleting one returns `404`. An organization ID sent in a request body is ignored.
 - Viewers can read data. Create, update, delete, register and deregister requests from a viewer return `403`.
 - A wrong username and a wrong password both return the same message: "Invalid username or password".
 - The API only accepts browser requests from the addresses listed in `CORS_ORIGIN`.
 - Errors are returned as `{ "error": "message" }`, with no stack traces or database details.
 - `GET /health` is public and reports whether the database is connected.
-- Registering a client who is already registered returns `{ "message": "Already registered" }` and does not create a duplicate.
+- Registering a client who is already registered returns `{ "message": "Already registered" }` and does not create a duplicate. Removing a client who never signed up returns `{ "message": "Not registered" }`. A client or event that does not exist, or belongs to another organization, returns `404`.
 
 ## Integration test checklist
+
+### Automated API check
+
+With the backend running and the database initialized, run this in the `backend` folder:
+
+```
+npm run check:api
+```
+
+It checks 25 rules (login, roles, organization isolation, registration and error format) and prints PASS or FAIL for each. It only reads data or tries changes the API must refuse, so it never changes the database.
+
+### Manual checks in the browser
 
 Run these with both servers running:
 
